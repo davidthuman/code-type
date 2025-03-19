@@ -7,8 +7,8 @@ export default defineConfig({
 
   server: {
     proxy: {
-        '/test': {
-          target: 'http://localhost:3333',
+        '/api': {
+          target: 'http://backend:3333',
           changeOrigin: true,
           secure: false,      
           ws: true,

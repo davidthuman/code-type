@@ -1,0 +1,32 @@
+
+services:
+  backend:
+    image: dmt-code-type-backend
+    container_name: dmt-code-type-backend
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    ports:
+      - "3333:3333"
+    expose:
+      - 3333
+    volumes:
+      - type: bind
+        source: ./backend
+        target: /usr/src/app
+  frontend:
+    image: dmt-code-type-frontend
+    container_name: dmt-code-type-frontend
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - type: bind
+        source: ./frontend
+        target: /usr/src/app
+      - node_modules:/usr/src/app/node_modules
+
+volumes:
+  node_modules:
