@@ -4,8 +4,7 @@ on:
   push:
     tags:
       - "backend-v*"
-    tags-ignore:
-      - "frontend-v*"
+      - "!frontend-v*"
 
 env:
   CONTAINER_REGISTRY: ghcr.io
