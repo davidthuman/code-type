@@ -2,12 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"math/rand"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v72/github"
 )
 
 func index(w http.ResponseWriter, r *http.Request) {
@@ -16,43 +21,59 @@ func index(w http.ResponseWriter, r *http.Request) {
 
 func someCode(w http.ResponseWriter, r *http.Request) {
 
-	/*
-			client := &http.Client{}
+	language := r.URL.Query().Get("language")
+	extension := r.URL.Query().Get("extension")
+	log.Println(language)
+	log.Println(extension)
 
-			// https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28
-			req, err := http.NewRequest("GET", "https://api.github.com/repos/davidthuman/recreation-Gov2Vec/contents/data.py", nil)
-			if err != nil {
-				panic(err)
-			}
+	client := github.NewClient(nil).WithAuthToken(os.Getenv("GITHUB_PAT"))
 
-			req.Header.Set("Accept", "application/vnd.github+json")
-		    //req.Header.Set("Authorization", "Bearer ")
-			req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	repoSearch, _, err := client.Search.Repositories(context.TODO(), fmt.Sprintf("language:%s", language), &github.SearchOptions{Sort: "stars", Order: "desc"})
 
-			resp, err := client.Do(req)
-			if err != nil {
-				panic(err)
-			}
-
-		    resp.Body.
-
-			sdsdsd
-	*/
-
-	client := github.NewClient(nil)
-
-	fileContent, _, _, err := client.Repositories.GetContents(context.TODO(), "davidthuman", "recreation-Gov2Vec", "data.py", nil)
 	if err != nil {
-		panic(err)
+		log.Println(err)
+		fmt.Fprint(w, err)
 	}
 
-	content, err := fileContent.GetContent()
+	repo := repoSearch.Repositories[10]
+
+	log.Println(*repo.FullName)
+
+	codeSearch, githubResponse, _ := client.Search.Code(context.TODO(), fmt.Sprintf("extension:%s+repo:%s", extension, *repo.FullName), nil)
+
+	defer githubResponse.Body.Close()
+
+	body, err := io.ReadAll(githubResponse.Body)
+
 	if err != nil {
-		panic(err)
+		log.Println(err)
 	}
 
-	lines := strings.Split(content, "\n")
-	someCode := strings.Join(lines[53:60], "\n")
+	log.Println(githubResponse.StatusCode)
+	log.Println(string(body))
+	log.Println(*codeSearch.Total)
+
+	log.Println(*repo.Owner.Login)
+	log.Println(*repo.Name)
+
+	log.Println("Total code search results", *codeSearch.Total)
+
+	for _, codeResult := range codeSearch.CodeResults {
+		log.Println(codeResult.Path)
+	}
+
+
+	//client.Repositories.GetContents()
+
+
+
+	content := ""
+
+	lines := strings.Split(string(content), "\n")
+
+	start := rand.Intn(len(lines))
+
+	someCode := strings.Join(lines[start:start+10], "\n")
 
 	w.Header().Add("Access-Control-Allow-Origins", "*")
 
@@ -60,12 +81,111 @@ func someCode(w http.ResponseWriter, r *http.Request) {
 
 }
 
+func codeV2(w http.ResponseWriter, r *http.Request) {
+
+	language := r.URL.Query().Get("language")
+	extension := r.URL.Query().Get("extension")
+	log.Println(language)
+	log.Println(extension)
+
+	client := github.NewClient(nil).WithAuthToken(os.Getenv("GITHUB_PAT"))
+
+	repoSearch, _, err := client.Search.Repositories(context.TODO(), fmt.Sprintf("language:%s", language), &github.SearchOptions{Sort: "stars", Order: "desc"})
+
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+	}
+
+	selected := rand.Intn(len(repoSearch.Repositories))
+
+	repo := repoSearch.Repositories[selected]
+
+	log.Println(*repo.FullName)
+
+
+	code, err := searchCode(extension, *repo.FullName)
+
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+	}
+
+	log.Println("Total code search results", *code.Total)
+
+	w.WriteHeader(200)
+
+	log.Println("Selecting first search result")
+	selected = rand.Intn(len(code.CodeResults))
+	fileResult := code.CodeResults[selected]
+
+	downloadUrl, err := getFileMetadata(
+		*fileResult.Repository.Owner.Login,
+		*fileResult.Repository.Name,
+		*fileResult.Path,
+	)
+
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+		return
+	}
+
+	req, err := http.NewRequest("GET", downloadUrl, nil)
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+		return
+	}
+
+	httpClient := &http.Client{}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+		return
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Println(err)
+		fmt.Fprint(w, err)
+		return
+	}
+	
+	lines := strings.Split(string(body), "\n")
+
+	start := rand.Intn(max(0, len(lines)-10))
+	someCode := strings.Join(lines[start:start+min(len(lines),10)], "\n")
+
+	w.Header().Add("Access-Control-Allow-Origins", "*")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	payload := map[string]string{
+		"owner": *fileResult.Repository.Owner.Login,
+		"repo": *fileResult.Repository.Name,
+		"path": *fileResult.Path,
+		"lineStart": strconv.Itoa(start), 
+		"lineEnd": strconv.Itoa(start+min(len(lines), 10)),
+		"text": someCode,
+	}
+
+	json.NewEncoder(w).Encode(payload)
+}
+
 func main() {
+
+	os.Mkdir("/tmp/codetype", os.ModeDir)
 
 	http.HandleFunc("/", index)
 	http.HandleFunc("/test", someCode)
+	http.HandleFunc("/api/v1/code", someCode)
+	http.HandleFunc("/api/v2/code", codeV2)
 
-	log.Printf("Serving on per 3333 ...")
-	log.Fatal(http.ListenAndServe(":3333", nil))
+	log.Printf("Serving on per 8080 ...")
+	log.Fatal(http.ListenAndServe(":8080", nil))
 
 }

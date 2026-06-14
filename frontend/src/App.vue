@@ -1,11 +1,9 @@
-<script setup>
-import CodeType from "./components/CodeType.vue"
-</script>
+<script setup lang="ts"></script>
 
 <template>
-
   <Suspense>
-    <CodeType />
+    <CodeType prompt="prompt" />
   </Suspense>
-  
 </template>
+
+<style scoped></style>
