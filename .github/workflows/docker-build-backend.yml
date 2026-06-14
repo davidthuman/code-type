@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   docker-build-publish:
-    runs-on: ubuntu-24
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout Repo
