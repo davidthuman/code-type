@@ -11,6 +11,7 @@ import (
 	"os"
 
 	"github.com/google/go-github/v72/github"
+	"github.com/redis/go-redis/v9"
 )
 
 type GitHubFileContents struct {
@@ -30,6 +31,21 @@ type GitHubFileContents struct {
 		Git string `json:"git"`
 		Html string `json:"html"`
 	} `json:"_link"`
+}
+
+func ghSearchRepository(language string) (*github.RepositoriesSearchResult, *github.Response, error) {
+
+	value, err := rdb.Get(context.TODO(), fmt.Sprintf("github:search:repository:language:%s", language)).Result()
+
+	if err == redis.Nil {
+		repoSearch, _, err := client.Search.Repositories(context.TODO(), fmt.Sprintf("language:%s", language), &github.SearchOptions{Sort: "stars", Order: "desc"})
+	}
+	else if err != nil {
+		return nil, nil, err
+	}
+
+
+
 }
 
 

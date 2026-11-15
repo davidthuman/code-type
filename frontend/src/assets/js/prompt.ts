@@ -159,19 +159,9 @@ class Line {
     }
 
     this.words = this.words.filter((word) => word.wordRaw != '')
-    this.words.push(new Word(' ', this.words.length, ''))
-    if (this.words.length == 0) {
-      this.words[0] = new Word('\n', 0, '')
-    } else {
-      this.words[this.words.length - 1] = new Word(
-        '\n',
-        // @ts-expect-error - List access using length
-        this.words[this.words.length - 1].index,
-        '',
-      )
-    }
+    this.words.forEach((word, i) => (word.index = i))
+    this.words.push(new Word('\n', this.words.length, ''))
     this.currentWord = 0
-    //this.words.push(new Word(' ', this.words.length, ''))
   }
 
   finished() {
@@ -185,11 +175,13 @@ class Line {
     // If the current word is a Space or New Line, pass the input to the previous word
     if ([' ', '\n'].includes(this.words[this.currentWord]?.wordRaw ?? '')) {
       this.words[this.currentWord - 1]?.setInput(character)
+      console.log('HERE, passing input to previous word')
     } else {
       // Pass the input to the current word
       const goToNextWord = this.words[this.currentWord]?.setInput(character)
       // If the current word is filled, go to next word
       if (goToNextWord) {
+        console.log('NEXT WORDING')
         this.currentWord++
       }
     }

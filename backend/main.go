@@ -11,9 +11,13 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/go-github/v72/github"
+	"github.com/redis/go-redis/v9"
 )
+
+var rdb *redis.Client
 
 func index(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, "Hello, World!")
@@ -184,6 +188,28 @@ func main() {
 	http.HandleFunc("/test", someCode)
 	http.HandleFunc("/api/v1/code", someCode)
 	http.HandleFunc("/api/v2/code", codeV2)
+
+	// Redis for cache
+	rdb = redis.NewClient(&redis.Options{
+		Addr:     os.Getenv("REDIS_ADDRESS"),
+		Password: os.Getenv("REDIS_PASSWORD"),
+		DB:       0,
+		PoolSize: 10,
+		ReadTimeout: 3 * time.Second,
+		WriteTimeout: 3 * time.Second,
+	})
+
+	// Verify connection
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	
+	_, err := rdb.Ping(ctx).Result()
+	if err != nil {
+		log.Fatal("Redis connection failed:", err)
+	}
+	log.Println("Connected to Redis")
+
+
 
 	log.Printf("Serving on per 8080 ...")
 	log.Fatal(http.ListenAndServe(":8080", nil))

@@ -25,7 +25,10 @@
             'current-character': prompt.currentCharacter(line.index, word.index, character.index),
 
           }]">
-          {{ character.finished() ? character.input : character.characterRaw }}
+          {{ character.characterRaw === '\n'
+            ? ' '
+            : (character.finished() ? character.input : character.characterRaw)
+          }}
         </span>
       </span>
     </div>
