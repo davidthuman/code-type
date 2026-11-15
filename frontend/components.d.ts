@@ -11,13 +11,13 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    Button: typeof import('primevue/button')['default']
+    Button: typeof import('openvue/button')['default']
     ChallengeBlock: typeof import('./src/components/ChallengeBlock.vue')['default']
     CodeType: typeof import('./src/components/CodeType.vue')['default']
     LanguageDropdown: typeof import('./src/components/LanguageDropdown.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
-    Select: typeof import('primevue/select')['default']
+    Select: typeof import('openvue/select')['default']
     TypingTest: typeof import('./src/components/TypingTest.vue')['default']
   }
 }

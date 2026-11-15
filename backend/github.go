@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/google/go-github/v72/github"
 	"github.com/redis/go-redis/v9"
@@ -35,17 +36,33 @@ type GitHubFileContents struct {
 
 func ghSearchRepository(language string) (*github.RepositoriesSearchResult, *github.Response, error) {
 
-	value, err := rdb.Get(context.TODO(), fmt.Sprintf("github:search:repository:language:%s", language)).Result()
+	ctx := context.TODO()
+	key := fmt.Sprintf("github:search:repository:language:%s", language)
 
-	if err == redis.Nil {
-		repoSearch, _, err := client.Search.Repositories(context.TODO(), fmt.Sprintf("language:%s", language), &github.SearchOptions{Sort: "stars", Order: "desc"})
-	}
-	else if err != nil {
+	value, err := rdb.Get(ctx, key).Result()
+	if err == nil {
+		var cached github.RepositoriesSearchResult
+		if err := json.Unmarshal([]byte(value), &cached); err == nil {
+			return &cached, nil, nil
+		}
+		// Fall through and refetch if the cached value is corrupt.
+	} else if err != redis.Nil {
 		return nil, nil, err
 	}
 
+	client := github.NewClient(nil).WithAuthToken(os.Getenv("GITHUB_PAT"))
+	repoSearch, resp, err := client.Search.Repositories(ctx, fmt.Sprintf("language:%s", language), &github.SearchOptions{Sort: "stars", Order: "desc"})
+	if err != nil {
+		return nil, resp, err
+	}
 
+	if data, err := json.Marshal(repoSearch); err == nil {
+		if err := rdb.Set(ctx, key, data, 24*time.Hour).Err(); err != nil {
+			log.Printf("failed to cache repository search for %s: %v", language, err)
+		}
+	}
 
+	return repoSearch, resp, nil
 }
 
 

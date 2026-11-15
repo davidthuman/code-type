@@ -59,11 +59,6 @@ class Word {
   setInput(character: string) {
     // not at extra characters and current character is not max
     if (!this.passToExtraCharacters && this.currentCharacter < this.characters.length) {
-      console.debug({
-        input: character,
-        currentCharacter: this.currentCharacter,
-        length: this.characters.length,
-      })
       this.characters[this.currentCharacter]?.setInput(character)
       if (this.currentCharacter == this.characters.length - 1) {
         this.passToExtraCharacters = true
@@ -116,27 +111,19 @@ class Line {
   constructor(line: string, index: number, language: string) {
     this.lineRaw = line
     this.index = index
-    console.log(line)
     this.words = []
     try {
       const highlightedLine = hljs.highlight(line, { language: language }).value
-      console.log(highlightedLine)
       const parser = new DOMParser()
       const doc = parser.parseFromString('<div>' + highlightedLine + '</div>', 'text/xml')
-      console.log(doc)
       doc.childNodes[0]?.childNodes.forEach((node) => {
-        console.log(node)
         if (node.nodeName === '#text') {
-          console.log(node.textContent)
           node.textContent?.split(' ').forEach((word) => {
-            console.log(word)
-            this.words.push(new Word(word, this.words.length, 'text-black'))
-            console.log(this.words[this.words.length - 1])
+            this.words.push(new Word(word, this.words.length, ''))
             if (word !== ' ') this.words.push(new Word(' ', this.words.length, ''))
           })
           this.words.pop() // remove last space
         } else if (node.nodeName === 'span') {
-          console.log(node.textContent)
           node.textContent?.split(' ').forEach((textWord) => {
             // @ts-expect-error - Highlight will create class name
             this.words.push(new Word(textWord, this.words.length, node.className))
@@ -150,9 +137,7 @@ class Line {
       })
     } catch {
       line.split(' ').forEach((word) => {
-        console.log(word)
         this.words.push(new Word(word, this.words.length, 'text-black'))
-        console.log(this.words[this.words.length - 1])
         if (word !== ' ') this.words.push(new Word(' ', this.words.length, ''))
       })
       this.words.pop() // remove last space
@@ -175,13 +160,11 @@ class Line {
     // If the current word is a Space or New Line, pass the input to the previous word
     if ([' ', '\n'].includes(this.words[this.currentWord]?.wordRaw ?? '')) {
       this.words[this.currentWord - 1]?.setInput(character)
-      console.log('HERE, passing input to previous word')
     } else {
       // Pass the input to the current word
       const goToNextWord = this.words[this.currentWord]?.setInput(character)
       // If the current word is filled, go to next word
       if (goToNextWord) {
-        console.log('NEXT WORDING')
         this.currentWord++
       }
     }
@@ -228,13 +211,11 @@ class Line {
 
     // If last word on line
     if (this.currentWord == this.words.length - 1) {
-      console.log("'space' on last word on line")
       return
     }
 
     // If the next word is a Space, go to the next word after that
     if (this.words[this.currentWord]?.wordRaw == ' ') {
-      console.log("'space' on space word")
       this.currentWord++
       return
     }
@@ -242,10 +223,7 @@ class Line {
     // If next character is space within current word
     const currentWord = this.words[this.currentWord]
     if (!currentWord) return
-    console.log(currentWord.characters[currentWord.currentCharacter]?.characterRaw)
-    console.log(currentWord.characters[currentWord.currentCharacter + 1]?.characterRaw)
     if (currentWord.characters[currentWord.currentCharacter]?.characterRaw == ' ') {
-      console.log("'space' within a word where next character is a space")
       this.setInput(' ')
       return
     }
@@ -257,7 +235,6 @@ class Line {
   tab() {
     // For Tab-Length (4) go to next work if the current word is a Space
     if (this.words[this.currentWord]?.wordRaw == '\t') {
-      console.debug('Entered tab on Tab wors')
       this.currentWord++
       return
     }
@@ -401,12 +378,10 @@ export default class Prompt {
   results() {
     // Words per Minute
     const correctCharacters = this.lines.reduce((accumulatorLine, currentLine) => {
-      console.log('Line', currentLine.lineRaw)
       return (
         accumulatorLine +
         currentLine.words.reduce((accumulatorWord, currentWord) => {
           if (currentWord.correct()) {
-            console.log('Word', currentWord.wordRaw, currentWord.characters.length)
             return accumulatorWord + currentWord.characters.length
           } else {
             return accumulatorWord + 0

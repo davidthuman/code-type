@@ -10,8 +10,6 @@
   const props = defineProps(['promptText', 'language']);
   const prompt = ref<Prompt>(new Prompt('', props.language.name.toLowerCase()));
 
-  console.log(props.language)
-
   const data = await fetch(
     `/api/v2/code?language=${props.language.name}&extension=${props.language.extensions[0].replace(".", "")}`
   ).then(async response => {
@@ -45,8 +43,6 @@
     if (!prompt.value) {
       return;
     }
-
-    console.log(typeof e);
 
     if (!timerStarted.value) {
       timer = setInterval(() => {

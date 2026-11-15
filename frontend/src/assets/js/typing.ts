@@ -2,8 +2,6 @@ import type { Ref } from 'vue'
 import type Prompt from '@/assets/js/prompt'
 
 const keydownEventListener = (e: KeyboardEvent, prompt: Ref<Prompt>) => {
-  console.log(e.key)
-
   switch (e.key) {
     case 'Tab':
       e.preventDefault()

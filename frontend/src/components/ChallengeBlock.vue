@@ -6,17 +6,26 @@
 
   const prompt = ref(props.prompt);
 
+  import { useThemeStore } from '@/stores/theme.ts';
+  const themeStore = useThemeStore()
+
+
+
+
+
+
 
 </script>
 
 <template>
-  <div class="font-mono bg-gray-100 border-2 p-5 rounded-md" style="white-space: pre-wrap;">
+  <div class="font-mono  border-2 p-5 rounded-md" style="white-space: pre-wrap;"
+    v-bind:class="{ 'bg-surface-950': themeStore.isDarkMode, 'bg-surface-50': !themeStore.isDarkMode }">
     <div v-for="line in prompt.lines" :id="`line-${line.index}`" :key="line.index">
       <span v-for="word in line.words" :id="`line-${line.index}-word-${word.index}`" :key="word.index"
         :class="[word.className]">
         <span v-for="character in word.allCharacters()"
           :id="`line-${line.index}-word-${word.index}-character-${character.index}`" :key="character.index"
-          v-bind:class="['text-zinc-800', word.className, {
+          v-bind:class="['', word.className, {
             'finished': character.finished() || prompt.passCharacter(line.index, word.index, character.index),
             'not-finished': (!character.finished() && !character.extra) || !prompt.passCharacter(line.index, word.index, character.index),
             'correct': character.correct() && (character.finished() || prompt.passCharacter(line.index, word.index, character.index)),

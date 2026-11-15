@@ -24,8 +24,6 @@
     })
   );
 
-  console.log(languages.value);
-
 </script>
 
 <template>
